@@ -104,15 +104,20 @@ public class CurseForgeUtil {
             return new UpdateResult(UpdateResult.ResultType.INVALID_PLUGIN, plugin.getVersion());
         }
 
-        var latest = versions.get(versions.size() - 1).getAsJsonObject();
-
         var plugin = pluginManager.getPluginByName(pluginName);
         if (plugin == null) if (idSpecified) return new UpdateResult(UpdateResult.ResultType.INVALID_PLUGIN, "null");
         else return new UpdateResult(UpdateResult.ResultType.INVALID_PLUGIN, "null", "null");
 
         var currentVersion = plugin.getVersion();
 
-        var latestVersion = latest.get("name").getAsString();
+        // Some CurseForge file entries have "name": null - use the newest entry that has a name
+        String latestVersion = null;
+        for (var i = versions.size() - 1; i >= 0 && latestVersion == null; i--) {
+            var entry = versions.get(i);
+            if (!entry.isJsonObject()) continue;
+            var name = entry.getAsJsonObject().get("name");
+            if (name != null && !name.isJsonNull()) latestVersion = name.getAsString();
+        }
 
         if (currentVersion == null) return new UpdateResult(UpdateResult.ResultType.NOT_INSTALLED, currentVersion, latestVersion);
         else if (latestVersion == null) return new UpdateResult(UpdateResult.ResultType.INVALID_PLUGIN, currentVersion, latestVersion);
